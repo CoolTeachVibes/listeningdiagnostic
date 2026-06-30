@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnostic Listening Test</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { primary: '#0f766e', secondary: '#1e293b' } } }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
+
+        // --- DATA & CONFIG ---
+        const answerKey = {
+            1:"C", 2:"D", 3:"D", 4:"A", 5:"C", 6:"B", 7:"A", 8:"B", 9:"D", 10:"B",
+            11:"C", 12:"A", 13:"D", 14:"A", 15:"C", 16:"D", 17:"A", 18:"A", 19:"C", 20:"D",
+            21:"C", 22:"D", 23:"C", 24:"A", 25:"B", 26:"B", 27:"D", 28:"A", 29:"C", 30:"B",
+            31:"B", 32:"C", 33:"B", 34:"D", 35:"D", 36:"B", 37:"D",
+            38:"B", 39:"A", 40:"B", 41:"D", 42:"B", 43:"B", 44:"D", 45:"C", 46:"A", 47:"B", 48:"A", 49:"C", 50:"C"
+        };
+
+        const questionsData = {
+          1: { A: "She is afraid to ask Pat to work.", B: "She thinks Pat made the right decision.", C: "She suspected that Pat would not want to work.", D: "She thinks that Pat is afraid of working." },
+          2: { A: "She understood the chemistry lesson very well.", B: "She didn't understand what the man wanted.", C: "She was going to study chemistry today.", D: "She was having trouble with today's lesson." },
+          3: { A: "It's making him sick.", B: "He doesn't know when to eat it.", C: "It isn't the right consistency.", D: "He hasn't had time to try it." },
+          4: { A: "She should not try to do too many things today.", B: "She should try not to sleep today.", C: "She needs to keep three hours free.", D: "He can tell her an easy way to get to sleep." },
+          5: { A: "The woman should buy a new tire.", B: "He can help the woman choose a new tire.", C: "The woman can get her tire repaired at the service station.", D: "There isn't a service station in the area." },
+          6: { A: "He would like the woman's help.", B: "He doesn't need more light.", C: "She shouldn't turn right.", D: "He'd like to pay his fine." },
+          7: { A: "He's not sure there are any more math books available.", B: "He wants to go to the book sale after class.", C: "He doesn't need a book for that class.", D: "He'll help the woman find the book she needs." },
+          8: { A: "He doesn't have time to see Susan.", B: "Susan has told him a lot about her trip.", C: "Susan's trip won't be over for a long time.", D: "He's interested in hearing about Susan's trip." },
+          9: { A: "Filing papers.", B: "Building book shelves.", C: "Moving into an apartment.", D: "Working in a library." },
+          10: { A: "Mr. Grant doesn't approve of Ben's lifestyle.", B: "Mr. Grant will never increase Ben's salary.", C: "Mr. Grant has raised Ben since he was a small child.", D: "Ben should ask Mr. Grant for more money." },
+          11: { A: "She will help the man find what he is looking for.", B: "She thinks the bank is next to the gas station on the corner.", C: "She will fill the man's tank with gas.", D: "She doesn't know where the bank is." },
+          12: { A: "The man had not ordered any cabinets.", B: "The man couldn't come and get the cabinets.", C: "The cabinets could not be installed.", D: "The cabinets had not arrived yet." },
+          13: { A: "She hasn't seen a good movie in years.", B: "She liked both the acting and the plot.", C: "The plot of the movie was quite bad.", D: "The acting in the movie was not good." },
+          14: { A: "It has rained too much lately.", B: "The woman doesn't like Ray.", C: "Ray is behaving differently than usual.", D: "The class started late because of the rain." },
+          15: { A: "She hasn't seen her grades lately.", B: "She enjoys studying several hours a day.", C: "She hasn't been doing very well at school.", D: "She only has sixteen hours to finish all of her work." },
+          16: { A: "She couldn't understand the weather report.", B: "She doesn't like flying in bad weather.", C: "It's too bad they can't get to the airport on time.", D: "Bad weather might delay the arrival of their plane." },
+          17: { A: "He doesn't want to go to the concert.", B: "He can't afford to pay for his ticket.", C: "He didn't know that the woman liked jazz music.", D: "He didn't know that the concert was on Wednesday night." },
+          18: { A: "He's not very enthusiastic about his school work.", B: "He likes basketball more than she does.", C: "He feels uncomfortable with the other basketball players.", D: "He wishes he had more time for his studies." },
+          19: { A: "He can't find the picture of the woman's parents.", B: "He would rather not be in the picture.", C: "He'll take the photograph for the woman.", D: "He can't stand looking at photographs." },
+          20: { A: "She can't find the man's car keys.", B: "The man is confused about where to keep his car.", C: "She has found the man's keys three times today already.", D: "The man's behavior indicates that he is confused." },
+          21: { A: "She will finish it slowly.", B: "She's sure it will be easy.", C: "She doesn't want to do it.", D: "She hadn't heard about it until now." },
+          22: { A: "The doctor will be available shortly.", B: "The doctor's office is closed because of an emergency.", C: "The doctor must call his office and check on his appointment schedule.", D: "An emergency in the morning has affected the doctor's schedule." },
+          23: { A: "The woman should stop shopping so much.", B: "That store has stopped selling music.", C: "There should be some good bargains at the music store.", D: "He'd like to stop and shop for some new music." },
+          24: { A: "Have something to eat.", B: "Return to the campus.", C: "Try opening a new restaurant.", D: "Order a pizza and have it delivered." },
+          25: { A: "There aren't any windows rolled down.", B: "There's no reason to roll up the windows.", C: "She doesn't want rain to get inside the car.", D: "She isn't supposed to sit by the window." },
+          26: { A: "She is interesting.", B: "She is demanding.", C: "She is boring.", D: "She is younger than he expected." },
+          27: { A: "They must turn in their work on time.", B: "Their papers must be at least twenty-five pages long.", C: "They shouldn't worry if their papers are a little late.", D: "Their papers can be fewer than twenty-five pages in length." },
+          28: { A: "Stay away from Greg today.", B: "Try to clear up his problems with Greg.", C: "Try to help Greg develop a more positive outlook.", D: "Help her convince Greg to stay home today." },
+          29: { A: "He didn't end up graduating after all.", B: "He had to leave the ceremony before the end.", C: "The ceremony lasted too long.", D: "He didn't know anyone who was graduating." },
+          30: { A: "She doesn't have a cup.", B: "She would probably like some coffee.", C: "She broke her coffee cup.", D: "She doesn't drink coffee." },
+          31: { A: "In a barber shop.", B: "In an eye doctor's office.", C: "In a picture framing shop.", D: "In a jewelry store." },
+          32: { A: "To find a new frame for her picture.", B: "A replacement for the glass she has broken.", C: "To have her glasses repaired.", D: "An eye examination." },
+          33: { A: "Ask someone else to help her.", B: "Choose new frames.", C: "Take his catalogue.", D: "Choose a different picture." },
+          34: { A: "Wait a few weeks.", B: "Look in another store.", C: "Look for a few more hours.", D: "Order from a catalogue." },
+          35: { A: "He is indifferent.", B: "He is angry.", C: "He thinks it's a joke.", D: "He is surprised." },
+          36: { A: "The man told her about it.", B: "She received a letter about it.", C: "She spoke to the teacher.", D: "She was notified at preregistration." },
+          37: { A: "Go home.", B: "Go to the registrar's office.", C: "Go to the lecture series.", D: "Go to the library." },
+          38: { A: "Find water.", B: "Get settled in one place.", C: "Look for food.", D: "Start walking in a likely direction." },
+          39: { A: "You will lower your body temperature too much.", B: "You will become ill.", C: "It is hard to take in enough snow.", D: "Snow doesn't really quench your thirst." },
+          40: { A: "Keep extremely active.", B: "Wear a hat.", C: "Dress warmly.", D: "Stay dry." },
+          41: { A: "They have just heard the talk.", B: "They have done this many times before.", C: "They will be well equipped.", D: "They will be accompanied by guides." },
+          42: { A: "People will tell him after the talk.", B: "People will raise their hands.", C: "People will send in a registration.", D: "People have notified him prior to the talk." },
+          43: { A: "In science fiction.", B: "In every ocean on earth.", C: "Under the ocean floor.", D: "In the wilderness." },
+          44: { A: "They are the most abundant animals in the midwater.", B: "They have razor sharp teeth.", C: "They have no skeleton.", D: "They can link together to form very long chains." },
+          45: { A: "Because people are afraid to go there.", B: "Because it is so vast.", C: "Because it is not easy to get there.", D: "Because no one knows exactly where it is." },
+          46: { A: "Their ability to glow.", B: "Their huge stomachs.", C: "Their mating behavior.", D: "Their ability to find prey." },
+          47: { A: "It is more valuable than other metals.", B: "It is very beautiful and not easily destroyed.", C: "It attracts people to new areas and encourages exploration.", D: "It is useful in televisions, missiles, and spacecraft." },
+          48: { A: "It can be formed into many shapes.", B: "It can be used to conduct electricity.", C: "It can be easily mined.", D: "It doesn't tarnish or corrode." },
+          49: { A: "It makes them shine in the dark so that airplanes can avoid hitting them.", B: "It makes the skyline of a city glitter, which is very attractive.", C: "It helps buildings stay cool in summer and warm in winter.", D: "It helps keep the metal parts of buildings from corroding." },
+          50: { A: "People experiment with new uses of gold.", B: "More pottery, jewelry, medicine, and religious objects are produced.", C: "Many people move to the area to look for gold, and new development occurs.", D: "Gold becomes readily available, and it is no longer considered valuable." }
+        };
+
+        const testViews = [
+            { type: 'directions', part: 'Part A', title: 'Part A: Short Conversations', audio: 'partAdirections.mp3', text: "In Part A, you will hear short conversations between two people. After each conversation, you will hear a question about the conversation. The conversations and questions will not be repeated. After you hear a question, choose the best answer." },
+            { type: 'questions', part: 'Part A', title: 'Questions 1 - 30', audio: 'partAlistening1-30.mp3', range: [1, 30] },
+            { type: 'directions', part: 'Part B', title: 'Part B: Longer Conversations', audio: 'partBdirections.mp3', text: "In this part of the test, you will hear longer conversations. After each conversation, you will hear several questions. The conversations and questions will not be repeated. Choose the best answer for each question." },
+            { type: 'questions', part: 'Part B', title: 'Questions 31 - 34', audio: 'partBlistening31-34.mp3', range: [31, 34] },
+            { type: 'questions', part: 'Part B', title: 'Questions 35 - 37', audio: 'partBlistening35-37.mp3', range: [35, 37] },
+            { type: 'directions', part: 'Part C', title: 'Part C: Short Talks', audio: 'partCdirections.mp3', text: "In this part of the test, you will hear several short talks. After each talk, you will hear some questions. The talks and the questions will not be repeated. Choose the best answer for each question." },
+            { type: 'questions', part: 'Part C', title: 'Questions 38 - 42', audio: 'partClistening38-42.mp3', range: [38, 42] },
+            { type: 'questions', part: 'Part C', title: 'Questions 43 - 46', audio: 'partClistening43-46.mp3', range: [43, 46] },
+            { type: 'questions', part: 'Part C', title: 'Questions 47 - 50', audio: 'partClistening47-50.mp3', range: [47, 50] },
+        ];
+
+        // --- COMPONENTS ---
+        function App() {
+            const [state, setState] = useState({ appState: 'login', student: { first: '', last: '' }, answers: {}, viewIdx: 0, completed: [] });
+            const [pwd, setPwd] = useState('');
+
+            const handleLogin = (e) => {
+                e.preventDefault();
+                if (state.completed.some(t => t.first.toLowerCase() === state.student.first.toLowerCase() && t.last.toLowerCase() === state.student.last.toLowerCase())) return alert("You have already completed this test.");
+                setState(prev => ({ ...prev, appState: 'test' }));
+            };
+
+            const download = () => {
+                const csv = "Date,First,Last,Score\n" + state.completed.map(t => `${t.date},${t.first},${t.last},${t.score}`).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = 'results.csv'; a.click();
+            };
+
+            if (state.appState === 'login') return (
+                <div className="flex flex-col items-center py-20 px-4 bg-slate-50 min-h-screen">
+                    <form onSubmit={handleLogin} className="bg-white p-8 rounded-xl shadow-lg w-full max-w-sm border border-teal-100">
+                        <h2 className="text-2xl font-bold text-teal-800 mb-6">Student Login</h2>
+                        <input className="w-full p-3 mb-4 border rounded" placeholder="First Name" required onChange={e => setState(p => ({...p, student: {...p.student, first: e.target.value}}))}/>
+                        <input className="w-full p-3 mb-6 border rounded" placeholder="Last Name" required onChange={e => setState(p => ({...p, student: {...p.student, last: e.target.value}}))}/>
+                        <button className="w-full bg-teal-600 text-white p-3 rounded font-bold hover:bg-teal-700">Start Test</button>
+                    </form>
+                    <div className="mt-8 p-4 bg-white border rounded shadow flex items-center">
+                        <input type="password" placeholder="Admin Pwd" className="p-2 border rounded" onChange={e => setPwd(e.target.value)}/>
+                        <button onClick={() => pwd === 'admin123' && setState(p => ({...p, appState: 'admin'}))} className="ml-2 bg-slate-700 text-white px-4 py-2 rounded">Enter</button>
+                    </div>
+                </div>
+            );
+
+            if (state.appState === 'admin') return (
+                <div className="p-10 max-w-4xl mx-auto">
+                    <button onClick={() => setState(p => ({...p, appState: 'login'}))} className="mb-4 text-teal-700">Back</button>
+                    <button onClick={download} className="bg-teal-600 text-white px-4 py-2 rounded">Download Results</button>
+                    <ul className="mt-4">{state.completed.map((t, i) => <li key={i}>{t.first} {t.last}: {t.score}</li>)}</ul>
+                </div>
+            );
+
+            if (state.appState === 'results') return (
+                <div className="p-10 max-w-2xl mx-auto">
+                    <h2 className="text-3xl font-bold mb-4 text-center">Test Complete!</h2>
+                    <p className="text-2xl mb-8 text-center">Score: {Object.keys(answerKey).filter(k => state.answers[k] === answerKey[k]).length} / 50</p>
+                    <div className="text-left space-y-2">
+                        {Object.keys(answerKey).map(k => {
+                            const correct = state.answers[k] === answerKey[k];
+                            return <div key={k} className={`p-2 rounded ${correct ? 'bg-green-100' : 'bg-red-100'}`}>Q{k}: {correct ? 'Correct' : `Wrong. Your answer: ${state.answers[k] || 'None'}. Correct: ${answerKey[k]}`}</div>
+                        })}
+                    </div>
+                    <button onClick={() => setState(p => ({...p, appState: 'login', answers: {}, viewIdx: 0}))} className="mt-10 bg-teal-600 text-white w-full py-3 rounded">Done</button>
+                </div>
+            );
+
+            const v = testViews[state.viewIdx];
+            return (
+                <div className="p-6 max-w-3xl mx-auto pb-20">
+                    <h2 className="text-2xl font-bold text-teal-800 mb-4">{v.title}</h2>
+                    {v.type === 'directions' && <p className="mb-6 italic text-gray-700">{v.text}</p>}
+                    <audio src={v.audio} controls controlsList="nodownload" className="mb-6 w-full"/>
+                    {v.type === 'questions' && Array.from({length: v.range[1] - v.range[0] + 1}, (_,i) => v.range[0] + i).map(q => (
+                        <div key={q} className="mb-6 p-4 bg-white shadow rounded border">
+                            <p className="font-bold mb-2">Q{q}</p>
+                            {Object.entries(questionsData[q]).map(([opt, text]) => (
+                                <button key={opt} onClick={() => setState(p => ({...p, answers: {...p.answers, [q]: opt}}))} className={`block w-full text-left p-2 border my-1 ${state.answers[q] === opt ? 'bg-teal-100' : 'hover:bg-slate-50'}`}>{opt}: {text}</button>
+                            ))}
+                        </div>
+                    ))}
+                    <button onClick={() => state.viewIdx < testViews.length - 1 ? setState(p => ({...p, viewIdx: p.viewIdx + 1})) : setState(p => ({...p, appState: 'results', completed: [...p.completed, {...p.student, score: Object.keys(answerKey).filter(k => p.answers[k] === answerKey[k]).length, date: new Date().toLocaleString()}]}))} className="fixed bottom-4 right-4 bg-teal-600 text-white px-6 py-3 rounded-full shadow-lg">Next</button>
+                </div>
+            );
+        }
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>
